@@ -1,0 +1,193 @@
+.container {
+    display: flex;
+    gap: 2.5rem;
+    padding: 1rem 0;
+    animation: fadeUp 0.5s ease-out;
+}
+
+.mainColumn {
+    flex: 1;
+}
+
+.sideColumn {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.headerCard {
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.headerTop {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.jobTitle {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+}
+
+.companyName {
+    font-size: 1.25rem;
+    color: var(--color-text-muted);
+}
+
+.urgencyBarContainer {
+    width: 100%;
+    background: rgba(239, 68, 68, 0.1);
+    padding: 1.5rem;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.urgencyText {
+    color: #f87171;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.descriptionSection {
+    padding: 2.5rem;
+}
+
+.sectionTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    color: var(--color-text-main);
+    border-bottom: 1px solid var(--color-glass-border);
+    padding-bottom: 0.5rem;
+}
+
+.textContent {
+    color: var(--color-text-muted);
+    line-height: 1.8;
+    font-size: 1.0625rem;
+}
+
+.textContent h3 {
+    color: var(--color-text-main);
+    margin: 1.5rem 0 1rem;
+    font-size: 1.25rem;
+}
+
+.textContent ul {
+    padding-left: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.textContent li {
+    margin-bottom: 0.5rem;
+}
+
+/* Sidebar cards */
+.matchCard {
+    padding: 2.5rem 2rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+.matchScoreNumber {
+    font-size: 4rem;
+    font-weight: 800;
+    color: var(--color-accent-gold);
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(212, 160, 23, 0.4);
+}
+
+.companyCard {
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.companyHeader {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.companyLogoBig {
+    width: 64px;
+    height: 64px;
+    background: var(--color-bg-secondary);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--color-text-main);
+    border: 1px solid var(--color-glass-border);
+}
+
+.companyDetail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.9375rem;
+}
+
+.similarJobs {
+    padding: 1.5rem;
+}
+
+.similarJobItem {
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--color-glass-border);
+}
+
+.similarJobItem:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.similarJobTitle {
+    font-weight: 700;
+    font-size: 1.125rem;
+    margin-bottom: 0.25rem;
+    transition: var(--transition-smooth);
+}
+
+.similarJobTitle:hover {
+    color: var(--color-accent-gold);
+}
+
+@media (max-width: 1024px) {
+    .container {
+        flex-direction: column;
+    }
+
+    .sideColumn {
+        width: 100%;
+        order: -1;
+    }
+
+    .headerTop {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .urgencyBarContainer {
+        flex-direction: column;
+        text-align: center;
+    }
+}

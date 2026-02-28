@@ -1,0 +1,294 @@
+.container {
+    display: flex;
+    gap: 1.5rem;
+    height: calc(100vh - 4rem);
+    padding: 1rem 0;
+    animation: fadeUp 0.5s ease-out;
+}
+
+.listColumn {
+    width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.previewColumn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 2rem;
+}
+
+.headerRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.title {
+    font-size: 1.75rem;
+    font-weight: 800;
+}
+
+.filters {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.filterBtn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-glass-border);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: var(--transition-smooth);
+}
+
+.filterBtn[data-active="true"] {
+    background: var(--color-glass-bg-active);
+    color: var(--color-accent-gold);
+    border-color: var(--color-accent-gold);
+    box-shadow: 0 0 10px rgba(212, 160, 23, 0.2);
+}
+
+.filterBtn:hover {
+    background: rgba(212, 160, 23, 0.1);
+    color: var(--color-text-main);
+}
+
+.applicantList {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-right: 0.5rem;
+}
+
+.applicantCard {
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    background: rgba(10, 10, 10, 0.6);
+}
+
+.applicantCard:hover {
+    border-color: rgba(212, 160, 23, 0.4);
+}
+
+.applicantCard[data-selected="true"] {
+    border-color: var(--color-accent-gold);
+    background: rgba(212, 160, 23, 0.05);
+    box-shadow: 0 0 15px rgba(212, 160, 23, 0.2);
+}
+
+.cardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+}
+
+.applicantName {
+    font-weight: 700;
+    font-size: 1.125rem;
+}
+
+.applicantRole {
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.scoreBadge {
+    background: rgba(212, 160, 23, 0.15);
+    color: var(--color-accent-gold);
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 700;
+    border: 1px solid rgba(212, 160, 23, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* Preview pane */
+.previewPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    padding-right: 1rem;
+}
+
+.previewHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--color-glass-border);
+    margin-bottom: 2.5rem;
+}
+
+.candidateProfile {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: var(--color-bg-secondary);
+    border: 2px solid var(--color-accent-gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--color-accent-gold);
+}
+
+.candidateName {
+    font-size: 2.25rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+}
+
+.candidateHeadline {
+    color: var(--color-text-muted);
+    font-size: 1.125rem;
+}
+
+.actionButtons {
+    display: flex;
+    gap: 1rem;
+}
+
+.previewBody {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2.5rem;
+}
+
+.sectionTitle {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+    color: var(--color-text-main);
+    border-bottom: 1px solid var(--color-glass-border);
+    padding-bottom: 0.5rem;
+}
+
+.aiAnalysis {
+    background: linear-gradient(135deg, rgba(212, 160, 23, 0.1), rgba(10, 10, 10, 0.8));
+    border: 1px solid rgba(212, 160, 23, 0.3);
+    padding: 1.5rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 2.5rem;
+}
+
+.aiHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    color: var(--color-accent-gold);
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+}
+
+.aiContent {
+    font-size: 0.9375rem;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+}
+
+.experienceList {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.experienceItem {
+    border-left: 2px solid var(--color-glass-border);
+    padding-left: 1rem;
+    position: relative;
+}
+
+.experienceItem::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-accent-gold);
+}
+
+.expTitle {
+    font-weight: 700;
+    font-size: 1.125rem;
+}
+
+.expCompany {
+    color: var(--color-accent-gold);
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.expDesc {
+    font-size: 0.9375rem;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+}
+
+.resumeEmbed {
+    width: 100%;
+    height: 450px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: var(--radius-sm);
+    border: 1px dashed var(--color-glass-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    flex-direction: column;
+    gap: 1rem;
+    transition: var(--transition-smooth);
+}
+
+.resumeEmbed:hover {
+    border-color: var(--color-accent-gold);
+    background: rgba(212, 160, 23, 0.05);
+}
+
+@media (max-width: 1024px) {
+    .container {
+        flex-direction: column;
+        height: auto;
+    }
+
+    .listColumn {
+        width: 100%;
+        height: 400px;
+    }
+
+    .previewBody {
+        grid-template-columns: 1fr;
+    }
+
+    .previewHeader {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+}
