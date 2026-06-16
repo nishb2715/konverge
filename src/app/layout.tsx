@@ -4,6 +4,7 @@ import "./globals.css";
 import "./layout.css";
 import Sidebar from "@/components/Sidebar";
 import ParticleBackground from "@/components/ParticleBackground";
+import { AuthProvider } from "@/context/AuthContext";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -26,12 +27,14 @@ export default function RootLayout({
         {/* Global particle background — renders behind everything */}
         <ParticleBackground />
 
-        <div className="appLayout" style={{ position: "relative", zIndex: 1 }}>
-          <Sidebar />
-          <main className="mainContent">
-            {children}
-          </main>
-        </div>
+        <AuthProvider>
+          <div className="appLayout" style={{ position: "relative", zIndex: 1 }}>
+            <Sidebar />
+            <main className="mainContent">
+              {children}
+            </main>
+          </div>
+        </AuthProvider>
       </body>
     </html>
   );

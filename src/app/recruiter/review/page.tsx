@@ -1,139 +1,185 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './review.module.css';
 import GlassCard from '@/components/GlassCard';
 import GlassButton from '@/components/GlassButton';
 import Badge from '@/components/Badge';
 
-// Mock Data
-const applicants = [
-    { id: 1, name: "Alex Developer", role: "B.S. Computer Science", match: 98, status: "new" },
-    { id: 2, name: "Sarah Jennings", role: "Web Designer", match: 92, status: "shortlisted" },
-    { id: 3, name: "Michael Chang", role: "Full Stack Dev", match: 85, status: "new" },
-    { id: 4, name: "Emma Watson", role: "Frontend Dev", match: 72, status: "rejected" },
-];
+interface Applicant {
+    id: number;
+    status: string;
+    match_score: number;
+    name: string;
+    email: string;
+    skills: Record<string, string[]>;
+    job_title: string;
+    company: string;
+    created_at: string;
+}
 
 export default function ApplicantReview() {
-    const [filter, setFilter] = useState("all");
-    const [selectedId, setSelectedId] = useState(1);
+    const [applicants, setApplicants] = useState<Applicant[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [selectedId, setSelectedId] = useState<number | null>(null);
+    const [updating, setUpdating] = useState<number | null>(null);
 
-    const filteredApps = applicants.filter(app => {
-        if (filter === "all") return true;
-        return app.status === filter;
-    });
+    useEffect(() => {
+        fetchApplicants();
+    }, []);
 
-    const selectedApp = applicants.find(a => a.id === selectedId) || applicants[0];
+    const fetchApplicants = async () => {
+        try {
+            const res = await fetch('/api/recruiter/applicants');
+            if (res.ok) {
+                const data = await res.json();
+                setApplicants(data);
+                if (data.length > 0) setSelectedId(data[0].id);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const updateStatus = async (appId: number, status: string) => {
+        setUpdating(appId);
+        try {
+            const res = await fetch(`/api/recruiter/applicants/${appId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status }),
+            });
+            if (res.ok) {
+                setApplicants(prev => prev.map(a => a.id === appId ? { ...a, status } : a));
+            }
+        } finally {
+            setUpdating(null);
+        }
+    };
+
+    const selected = applicants.find(a => a.id === selectedId);
+    const allSkills = selected ? Object.values(selected.skills).flat() : [];
+
+    const getStatusBadge = (status: string) => {
+        switch (status) {
+            case 'applied': return <Badge variant="dark">New</Badge>;
+            case 'interviewing': return <Badge variant="gold">Interviewing</Badge>;
+            case 'offered': return <Badge variant="success">Offered</Badge>;
+            case 'hired': return <Badge variant="success">Hired</Badge>;
+            case 'rejected': return <Badge variant="danger">Rejected</Badge>;
+            default: return <Badge variant="dark">{status}</Badge>;
+        }
+    };
+
+    if (loading) {
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh', color: 'var(--color-text-muted)' }}>
+                Loading applicants...
+            </div>
+        );
+    }
 
     return (
         <div className={styles.container}>
-            {/* Left Column - Applicant List */}
-            <aside className={styles.listColumn}>
-                <div className={styles.headerRow}>
-                    <h1 className={styles.title}>Applicants</h1>
-                </div>
-
-                <div className={styles.filters}>
-                    <button className={styles.filterBtn} data-active={filter === 'all'} onClick={() => setFilter('all')}>All (12)</button>
-                    <button className={styles.filterBtn} data-active={filter === 'new'} onClick={() => setFilter('new')}>New (5)</button>
-                    <button className={styles.filterBtn} data-active={filter === 'shortlisted'} onClick={() => setFilter('shortlisted')}>Shortlisted (4)</button>
-                </div>
-
+            {/* Applicants List */}
+            <div className={styles.listPanel}>
+                <h2 className={styles.panelTitle}>All Applicants ({applicants.length})</h2>
                 <div className={styles.applicantList}>
-                    {filteredApps.map(app => (
-                        <GlassCard
+                    {applicants.map(app => (
+                        <div
                             key={app.id}
-                            className={styles.applicantCard}
-                            data-selected={selectedId === app.id}
+                            className={`${styles.applicantRow} ${selectedId === app.id ? styles.activeRow : ''}`}
                             onClick={() => setSelectedId(app.id)}
                         >
-                            <div className={styles.cardHeader}>
-                                <div>
-                                    <div className={styles.applicantName}>{app.name}</div>
-                                    <div className={styles.applicantRole}>{app.role}</div>
-                                </div>
-                                <div className={styles.scoreBadge}>⭐ {app.match}%</div>
+                            <div className={styles.rowAvatar}>{app.name[0]}</div>
+                            <div className={styles.rowInfo}>
+                                <div className={styles.rowName}>{app.name}</div>
+                                <div className={styles.rowRole}>{app.job_title}</div>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
-                                <Badge variant={app.status === 'shortlisted' ? 'success' : app.status === 'rejected' ? 'danger' : 'dark'}>
-                                    {app.status.toUpperCase()}
-                                </Badge>
-                                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Applied 2d ago</span>
+                            <div className={styles.rowMeta}>
+                                <Badge variant="gold">{app.match_score}%</Badge>
+                                {getStatusBadge(app.status)}
                             </div>
-                        </GlassCard>
+                        </div>
                     ))}
-                </div>
-            </aside>
 
-            {/* Right Column - Profile Preview */}
-            <GlassCard className={styles.previewColumn} glow>
-                <div className={styles.previewPanel}>
-                    <div className={styles.previewHeader}>
-                        <div className={styles.candidateProfile}>
-                            <div className={styles.avatar}>{selectedApp.name.charAt(0)}</div>
+                    {applicants.length === 0 && (
+                        <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                            No applicants yet.
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Detail Panel */}
+            {selected && (
+                <div className={styles.detailPanel}>
+                    <GlassCard glow style={{ padding: '2rem' }}>
+                        <div className={styles.detailHeader}>
+                            <div className={styles.detailAvatar}>{selected.name[0]}</div>
                             <div>
-                                <h2 className={styles.candidateName}>{selectedApp.name}</h2>
-                                <div className={styles.candidateHeadline}>{selectedApp.role} | Stanford University</div>
-                                <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.75rem' }}>
-                                    <a href="#" className="hover-glow" style={{ color: 'var(--color-accent-gold)', fontSize: '0.875rem', fontWeight: 600 }}>github.com/{selectedApp.name.split(' ')[0].toLowerCase()}</a>
-                                    <span style={{ color: 'var(--color-text-muted)' }}>|</span>
-                                    <a href="#" className="hover-glow" style={{ color: 'var(--color-accent-gold)', fontSize: '0.875rem', fontWeight: 600 }}>linkedin.com/in/{selectedApp.name.split(' ')[0].toLowerCase()}</a>
+                                <h2 className={styles.detailName}>{selected.name}</h2>
+                                <div className={styles.detailRole}>{selected.email}</div>
+                                <div style={{ marginTop: '0.5rem' }}>
+                                    {getStatusBadge(selected.status)}
+                                    <span style={{ marginLeft: '0.5rem' }}>
+                                        <Badge variant="gold">{selected.match_score}% Match</Badge>
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
-                        <div className={styles.actionButtons}>
-                            <GlassButton variant="danger" style={{ padding: '0.75rem 1.5rem' }}>✕ Reject</GlassButton>
-                            <GlassButton variant="primary" style={{ padding: '0.75rem 1.5rem', backgroundColor: '#4ade80', borderColor: '#4ade80', color: '#052e16' }}>✓ Shortlist</GlassButton>
+                        <div className={styles.detailSection}>
+                            <h3 className={styles.detailSectionTitle}>Applied For</h3>
+                            <p>{selected.job_title} at {selected.company}</p>
+                            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+                                Applied on {new Date(selected.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                            </p>
                         </div>
-                    </div>
 
-                    <div className={styles.previewBody}>
-                        <div>
-                            <div className={styles.aiAnalysis}>
-                                <div className={styles.aiHeader}>
-                                    <span>✨ AI Compatibility Analysis: {selectedApp.match}% Match</span>
-                                </div>
-                                <div className={styles.aiContent}>
-                                    {selectedApp.name} is a highly compatible candidate. They possess strong fundamentals in React and TypeScript as required. Their recent project closely mimics our target tech stack. <strong style={{ color: 'var(--color-text-main)' }}>Recommendation: Fast-track to technical interview.</strong>
-                                </div>
-                            </div>
-
-                            <h3 className={styles.sectionTitle}>Experience</h3>
-                            <div className={styles.experienceList}>
-                                <div className={styles.experienceItem}>
-                                    <div className={styles.expTitle}>Frontend Intern</div>
-                                    <div className={styles.expCompany}>Tech Corp • Jun 2025 - Aug 2025</div>
-                                    <div className={styles.expDesc}>Developed responsive UI components using Next.js and Tailwind CSS. Improved page load speed by 15%.</div>
-                                </div>
-                                <div className={styles.experienceItem}>
-                                    <div className={styles.expTitle}>Hackathon Winner</div>
-                                    <div className={styles.expCompany}>Global Hack • Feb 2025</div>
-                                    <div className={styles.expDesc}>Built a full-stack AI platform in 48 hours serving 1,000+ users.</div>
-                                </div>
-                            </div>
-
-                            <h3 className={styles.sectionTitle}>Skills</h3>
-                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
-                                <Badge variant="gold">React</Badge>
-                                <Badge variant="gold">TypeScript</Badge>
-                                <Badge variant="gold">Next.js</Badge>
-                                <Badge variant="dark">Node.js</Badge>
-                                <Badge variant="dark">Python</Badge>
+                        <div className={styles.detailSection}>
+                            <h3 className={styles.detailSectionTitle}>Skills</h3>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                {allSkills.length > 0 ? (
+                                    allSkills.map(s => <Badge key={s}>{s}</Badge>)
+                                ) : (
+                                    <span style={{ color: 'var(--color-text-muted)' }}>No skills on file.</span>
+                                )}
                             </div>
                         </div>
 
-                        <div>
-                            <h3 className={styles.sectionTitle}>Resume</h3>
-                            <div className={styles.resumeEmbed}>
-                                <div style={{ fontSize: '3rem' }}>📄</div>
-                                <div>{selectedApp.name.replace(' ', '_')}_Resume.pdf</div>
-                                <GlassButton variant="outline" style={{ padding: '0.75rem 1.5rem', fontSize: '0.875rem' }}>View Full PDF</GlassButton>
-                            </div>
+                        <div className={styles.detailActions}>
+                            {selected.status !== 'interviewing' && selected.status !== 'offered' && selected.status !== 'hired' && (
+                                <GlassButton
+                                    variant="primary"
+                                    onClick={() => updateStatus(selected.id, 'interviewing')}
+                                    style={{ opacity: updating === selected.id ? 0.7 : 1 }}
+                                >
+                                    {updating === selected.id ? 'Updating...' : '✅ Shortlist'}
+                                </GlassButton>
+                            )}
+                            {selected.status === 'interviewing' && (
+                                <GlassButton
+                                    variant="primary"
+                                    onClick={() => updateStatus(selected.id, 'offered')}
+                                    style={{ backgroundColor: '#4ade80', borderColor: '#4ade80', color: '#052e16', opacity: updating === selected.id ? 0.7 : 1 }}
+                                >
+                                    {updating === selected.id ? 'Updating...' : '🎉 Make Offer'}
+                                </GlassButton>
+                            )}
+                            {selected.status !== 'rejected' && selected.status !== 'hired' && (
+                                <GlassButton
+                                    variant="secondary"
+                                    onClick={() => updateStatus(selected.id, 'rejected')}
+                                    style={{ opacity: updating === selected.id ? 0.7 : 1 }}
+                                >
+                                    Reject
+                                </GlassButton>
+                            )}
                         </div>
-                    </div>
+                    </GlassCard>
                 </div>
-            </GlassCard>
+            )}
         </div>
     );
 }

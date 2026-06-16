@@ -1,18 +1,66 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import styles from './recruiterDashboard.module.css';
 import GlassCard from '@/components/GlassCard';
 import GlassButton from '@/components/GlassButton';
 import Badge from '@/components/Badge';
+import { useAuth } from '@/context/AuthContext';
+
+interface Stats {
+    activeListings: number;
+    totalApplicants: number;
+    shortlisted: number;
+    hired: number;
+}
+
+interface Applicant {
+    id: number;
+    status: string;
+    match_score: number;
+    name: string;
+    email: string;
+    skills: Record<string, string[]>;
+    job_title: string;
+    company: string;
+    created_at: string;
+}
 
 export default function RecruiterDashboard() {
+    const { user } = useAuth();
+    const [stats, setStats] = useState<Stats>({ activeListings: 0, totalApplicants: 0, shortlisted: 0, hired: 0 });
+    const [applicants, setApplicants] = useState<Applicant[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        Promise.all([
+            fetch('/api/recruiter/stats').then(r => r.ok ? r.json() : { activeListings: 0, totalApplicants: 0, shortlisted: 0, hired: 0 }),
+            fetch('/api/recruiter/applicants').then(r => r.ok ? r.json() : []),
+        ]).then(([statsData, applicantsData]) => {
+            setStats(statsData);
+            setApplicants(applicantsData);
+        }).finally(() => setLoading(false));
+    }, []);
+
+    const topCandidates = applicants
+        .filter(a => a.status !== 'rejected')
+        .sort((a, b) => b.match_score - a.match_score)
+        .slice(0, 2);
+
+    if (loading) {
+        return (
+            <div className={styles.dashboard} style={{ justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+                <div style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>Loading dashboard...</div>
+            </div>
+        );
+    }
+
     return (
         <div className={styles.dashboard}>
             <header className={styles.header}>
                 <div>
-                    <h1 className={styles.greeting}>Welcome, <span className="text-gradient-gold">Netflix Recruiter</span></h1>
+                    <h1 className={styles.greeting}>Welcome, <span className="text-gradient-gold">{user?.name || 'Recruiter'}</span></h1>
                     <p className={styles.subtitle}>Here&apos;s what is happening with your job postings today.</p>
                 </div>
                 <Link href="/recruiter/post">
@@ -22,19 +70,19 @@ export default function RecruiterDashboard() {
 
             <div className={styles.statsGrid}>
                 <GlassCard className={styles.statCard} glow>
-                    <div className={`${styles.statValue} ${styles.statValueGold}`}>4</div>
+                    <div className={`${styles.statValue} ${styles.statValueGold}`}>{stats.activeListings}</div>
                     <div className={styles.statLabel}>Active Listings</div>
                 </GlassCard>
                 <GlassCard className={styles.statCard} glow>
-                    <div className={styles.statValue}>1,248</div>
+                    <div className={styles.statValue}>{stats.totalApplicants}</div>
                     <div className={styles.statLabel}>Total Applicants</div>
                 </GlassCard>
                 <GlassCard className={styles.statCard} glow>
-                    <div className={styles.statValue}>32</div>
+                    <div className={styles.statValue}>{stats.shortlisted}</div>
                     <div className={styles.statLabel}>Shortlisted</div>
                 </GlassCard>
                 <GlassCard className={styles.statCard} glow>
-                    <div className={styles.statValue}>8</div>
+                    <div className={styles.statValue}>{stats.hired}</div>
                     <div className={styles.statLabel}>Hired</div>
                 </GlassCard>
             </div>
@@ -46,70 +94,48 @@ export default function RecruiterDashboard() {
                         <Link href="/recruiter/review" className="hover-glow text-gradient-gold" style={{ fontSize: '0.875rem', fontWeight: 600 }}>View All</Link>
                     </div>
 
-                    <table className={styles.applicantsTable}>
-                        <thead>
-                            <tr>
-                                <th>Candidate</th>
-                                <th>Applied For</th>
-                                <th>Status</th>
-                                <th>AI Match</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div className={styles.applicantInfo}>
-                                        <div className={styles.applicantAvatar}>A</div>
-                                        <div>
-                                            <div className={styles.applicantName}>Alex Developer</div>
-                                            <div className={styles.applicantRole}>B.S. Computer Science</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td style={{ fontWeight: 500 }}>Frontend Intern</td>
-                                <td><Badge variant="dark">New</Badge></td>
-                                <td><Badge variant="gold">98%</Badge></td>
-                                <td>
-                                    <Link href="/recruiter/review" className={styles.actionBtn}>➔</Link>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div className={styles.applicantInfo}>
-                                        <div className={styles.applicantAvatar}>S</div>
-                                        <div>
-                                            <div className={styles.applicantName}>Sarah Jennings</div>
-                                            <div className={styles.applicantRole}>Web Designer</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td style={{ fontWeight: 500 }}>UI Engineer</td>
-                                <td><Badge variant="success">Interviewing</Badge></td>
-                                <td><Badge variant="gold">92%</Badge></td>
-                                <td>
-                                    <Link href="/recruiter/review" className={styles.actionBtn}>➔</Link>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div className={styles.applicantInfo}>
-                                        <div className={styles.applicantAvatar}>M</div>
-                                        <div>
-                                            <div className={styles.applicantName}>Michael Chang</div>
-                                            <div className={styles.applicantRole}>Full Stack Dev</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td style={{ fontWeight: 500 }}>Frontend Intern</td>
-                                <td><Badge variant="dark">Reviewed</Badge></td>
-                                <td><Badge variant="success">85%</Badge></td>
-                                <td>
-                                    <Link href="/recruiter/review" className={styles.actionBtn}>➔</Link>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    {applicants.length > 0 ? (
+                        <table className={styles.applicantsTable}>
+                            <thead>
+                                <tr>
+                                    <th>Candidate</th>
+                                    <th>Applied For</th>
+                                    <th>Status</th>
+                                    <th>AI Match</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {applicants.slice(0, 5).map((app) => (
+                                    <tr key={app.id}>
+                                        <td>
+                                            <div className={styles.applicantInfo}>
+                                                <div className={styles.applicantAvatar}>{app.name[0]}</div>
+                                                <div>
+                                                    <div className={styles.applicantName}>{app.name}</div>
+                                                    <div className={styles.applicantRole}>{app.email}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style={{ fontWeight: 500 }}>{app.job_title}</td>
+                                        <td>
+                                            <Badge variant={app.status === 'interviewing' ? 'success' : app.status === 'offered' ? 'gold' : 'dark'}>
+                                                {app.status === 'applied' ? 'New' : app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                                            </Badge>
+                                        </td>
+                                        <td><Badge variant="gold">{app.match_score}%</Badge></td>
+                                        <td>
+                                            <Link href="/recruiter/review" className={styles.actionBtn}>➔</Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    ) : (
+                        <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                            No applicants yet. <Link href="/recruiter/post" className="text-gradient-gold">Post a job</Link> to get started.
+                        </div>
+                    )}
                 </GlassCard>
 
                 <GlassCard className={styles.sectionCard}>
@@ -119,31 +145,31 @@ export default function RecruiterDashboard() {
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>AI-recommended candidates based on your open roles.</p>
 
                     <div className={styles.spotlightList}>
-                        <div className={styles.spotlightCard}>
-                            <div className={styles.applicantAvatar} style={{ width: '48px', height: '48px' }}>E</div>
-                            <div className={styles.spotlightInfo}>
-                                <div className={styles.spotlightName}>Emily Chen</div>
-                                <div className={styles.spotlightScore}>⭐ 99% Match for Frontend Intern</div>
-                                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                                    <Badge>React</Badge>
-                                    <Badge>TypeScript</Badge>
+                        {topCandidates.map((c) => {
+                            const topSkills = Object.values(c.skills).flat().slice(0, 2);
+                            return (
+                                <div key={c.id} className={styles.spotlightCard}>
+                                    <div className={styles.applicantAvatar} style={{ width: '48px', height: '48px' }}>{c.name[0]}</div>
+                                    <div className={styles.spotlightInfo}>
+                                        <div className={styles.spotlightName}>{c.name}</div>
+                                        <div className={styles.spotlightScore}>⭐ {c.match_score}% Match for {c.job_title}</div>
+                                        <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                                            {topSkills.map(s => <Badge key={s}>{s}</Badge>)}
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            );
+                        })}
 
-                        <div className={styles.spotlightCard}>
-                            <div className={styles.applicantAvatar} style={{ width: '48px', height: '48px' }}>D</div>
-                            <div className={styles.spotlightInfo}>
-                                <div className={styles.spotlightName}>David Kim</div>
-                                <div className={styles.spotlightScore}>⭐ 96% Match for UI Engineer</div>
-                                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
-                                    <Badge>Figma</Badge>
-                                    <Badge>CSS</Badge>
-                                </div>
+                        {topCandidates.length === 0 && (
+                            <div style={{ padding: '1rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                                No candidates to spotlight yet.
                             </div>
-                        </div>
+                        )}
 
-                        <GlassButton variant="outline" style={{ marginTop: '0.5rem' }}>View All Recommendations</GlassButton>
+                        <Link href="/recruiter/review">
+                            <GlassButton variant="outline" style={{ marginTop: '0.5rem' }}>View All Recommendations</GlassButton>
+                        </Link>
                     </div>
                 </GlassCard>
             </div>

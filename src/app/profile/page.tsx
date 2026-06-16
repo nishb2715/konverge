@@ -1,12 +1,73 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './profile.module.css';
 import GlassCard from '@/components/GlassCard';
 import GlassButton from '@/components/GlassButton';
 import Badge from '@/components/Badge';
+import { useAuth } from '@/context/AuthContext';
+
+interface ProfileData {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    skills: Record<string, string[]>;
+    applications: Array<{
+        id: number;
+        status: string;
+        match_score: number;
+        created_at: string;
+        title: string;
+        company: string;
+        location: string;
+    }>;
+}
 
 export default function ProfilePage() {
+    const { user, logout } = useAuth();
+    const [profile, setProfile] = useState<ProfileData | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        fetch('/api/profile')
+            .then(r => r.ok ? r.json() : null)
+            .then(data => setProfile(data))
+            .finally(() => setLoading(false));
+    }, []);
+
+    if (loading) {
+        return (
+            <div className={styles.container} style={{ justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+                <div style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>Loading profile...</div>
+            </div>
+        );
+    }
+
+    const allSkills = profile?.skills ? Object.values(profile.skills).flat() : [];
+    const profileStrength = Math.min(99, allSkills.length * 5 + 50);
+
+    const getStatusVariant = (status: string) => {
+        switch (status) {
+            case 'interviewing': return 'success';
+            case 'offered':
+            case 'hired': return 'gold';
+            case 'rejected': return 'danger';
+            default: return 'dark';
+        }
+    };
+
+    const getStatusLabel = (status: string) => {
+        switch (status) {
+            case 'applied': return 'Under Review';
+            case 'interviewing': return 'Interviewing';
+            case 'offered': return 'Offered';
+            case 'hired': return 'Hired';
+            case 'rejected': return 'Rejected';
+            default: return status;
+        }
+    };
+
     return (
         <div className={styles.container}>
             <main className={styles.mainColumn}>
@@ -22,31 +83,20 @@ export default function ProfilePage() {
                         </div>
                         <GlassButton variant="outline">Browse Files</GlassButton>
                     </div>
-                    <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem', background: 'rgba(255, 255, 255, 0.05)', borderRadius: 'var(--radius-sm)' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                            <span style={{ fontSize: '1.5rem' }}>📄</span>
-                            <div>
-                                <div style={{ fontWeight: 600, fontSize: '1rem' }}>alex_resume_2026.pdf</div>
-                                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>Updated 2 days ago</div>
-                            </div>
-                        </div>
-                        <GlassButton variant="danger" style={{ padding: '0.5rem 1rem' }}>Remove</GlassButton>
-                    </div>
                 </GlassCard>
 
                 <GlassCard className={styles.sectionCard}>
                     <div className={styles.sectionHeader}>
                         <h2 className={styles.sectionTitle}>Skills</h2>
-                        <GlassButton variant="outline" style={{ padding: '0.5rem 1rem' }}>Edit Skills</GlassButton>
                     </div>
                     <div className={styles.skillsContainer}>
-                        <Badge variant="gold">React</Badge>
-                        <Badge variant="gold">TypeScript</Badge>
-                        <Badge variant="gold">Next.js</Badge>
-                        <Badge variant="dark">Node.js</Badge>
-                        <Badge variant="dark">CSS</Badge>
-                        <Badge variant="dark">Figma</Badge>
-                        <Badge variant="dark">Git</Badge>
+                        {allSkills.length > 0 ? (
+                            allSkills.map(skill => (
+                                <Badge key={skill} variant="gold">{skill}</Badge>
+                            ))
+                        ) : (
+                            <p style={{ color: 'var(--color-text-muted)' }}>No skills yet. Upload your resume to extract skills automatically.</p>
+                        )}
                     </div>
                 </GlassCard>
 
@@ -55,27 +105,23 @@ export default function ProfilePage() {
                         <h2 className={styles.sectionTitle}>Application History</h2>
                     </div>
                     <div className={styles.appHistoryList}>
-                        <div className={styles.historyItem}>
-                            <div>
-                                <div style={{ fontWeight: 700, marginBottom: '0.375rem', fontSize: '1.125rem' }}>Frontend Intern</div>
-                                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Netflix • Applied on Feb 26, 2026</div>
+                        {profile?.applications && profile.applications.length > 0 ? (
+                            profile.applications.map(app => (
+                                <div key={app.id} className={styles.historyItem}>
+                                    <div>
+                                        <div style={{ fontWeight: 700, marginBottom: '0.375rem', fontSize: '1.125rem' }}>{app.title}</div>
+                                        <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
+                                            {app.company} • Applied on {new Date(app.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                        </div>
+                                    </div>
+                                    <Badge variant={getStatusVariant(app.status) as 'dark' | 'gold' | 'success' | 'danger'}>{getStatusLabel(app.status)}</Badge>
+                                </div>
+                            ))
+                        ) : (
+                            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                                No applications yet.
                             </div>
-                            <Badge variant="dark">Under Review</Badge>
-                        </div>
-                        <div className={styles.historyItem}>
-                            <div>
-                                <div style={{ fontWeight: 700, marginBottom: '0.375rem', fontSize: '1.125rem' }}>Software Engineer</div>
-                                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Google • Applied on Feb 20, 2026</div>
-                            </div>
-                            <Badge variant="success">Interviewing</Badge>
-                        </div>
-                        <div className={styles.historyItem}>
-                            <div>
-                                <div style={{ fontWeight: 700, marginBottom: '0.375rem', fontSize: '1.125rem' }}>UI Developer</div>
-                                <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>Apple • Applied on Jan 15, 2026</div>
-                            </div>
-                            <Badge variant="danger">Rejected</Badge>
-                        </div>
+                        )}
                     </div>
                 </GlassCard>
             </main>
@@ -83,18 +129,18 @@ export default function ProfilePage() {
             <aside className={styles.sideColumn}>
                 <GlassCard className={styles.profileCard} glow>
                     <div className={styles.avatar}>
-                        A
+                        {(profile?.name || user?.name || 'U')[0].toUpperCase()}
                         <div className={styles.editAvatarBtn}>✏️</div>
                     </div>
-                    <h1 className={styles.userName}>Alex Developer</h1>
-                    <p className={styles.userHeadline}>CS Student @ Tech University<br />Aspiring Frontend Engineer</p>
-                    <GlassButton variant="primary" style={{ width: '100%' }}>Edit Profile</GlassButton>
+                    <h1 className={styles.userName}>{profile?.name || user?.name}</h1>
+                    <p className={styles.userHeadline}>{profile?.email || user?.email}</p>
+                    <GlassButton variant="primary" style={{ width: '100%' }} onClick={logout}>Logout</GlassButton>
                 </GlassCard>
 
                 <GlassCard className={`${styles.sectionCard} ${styles.strengthCard}`} glow>
                     <h2 className={styles.sectionTitle} style={{ textAlign: 'center', border: 'none', marginBottom: '2rem' }}>Profile Strength</h2>
                     <div className={styles.strengthCircle}>
-                        <div className={styles.strengthInner}>85%</div>
+                        <div className={styles.strengthInner}>{profileStrength}%</div>
                     </div>
                     <p style={{ textAlign: 'center', color: 'var(--color-text-muted)', fontSize: '0.9375rem', marginBottom: '1.5rem', lineHeight: 1.5 }}>
                         A strong profile gets <strong style={{ color: 'var(--color-text-main)' }}>3x more interview requests</strong>.
@@ -109,7 +155,7 @@ export default function ProfilePage() {
                             </div>
                             <div className={styles.tipItem}>
                                 <span className={styles.tipIcon}>💡</span>
-                                <span>Add 3 more relevant tech skills to match more job descriptions. <strong className="text-gradient-gold">(+5%)</strong></span>
+                                <span>Add more relevant tech skills to match more job descriptions. <strong className="text-gradient-gold">(+5%)</strong></span>
                             </div>
                         </div>
                     </div>

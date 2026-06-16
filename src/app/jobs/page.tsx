@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import styles from "./jobs.module.css";
 import GlassCard from "@/components/GlassCard";
@@ -8,23 +8,110 @@ import GlassButton from "@/components/GlassButton";
 import Input from "@/components/Input";
 import Badge from "@/components/Badge";
 
-const MOCK_QUESTIONS = [
-    { text: "Can you explain the virtual DOM in React and how it differs from the real DOM?", difficulty: "Medium" },
-    { text: "How would you optimize a Next.js application for better core web vitals?", difficulty: "Hard" },
-    { text: "What is the difference between let, const, and var?", difficulty: "Easy" },
-    { text: "Describe a challenging bug you faced recently and how you solved it.", difficulty: "Medium" },
-    { text: "How do you handle state management across a large React application?", difficulty: "Hard" }
-];
+interface Job {
+    id: number;
+    title: string;
+    company: string;
+    location: string;
+    type: string;
+    skills: string[];
+    salary: string;
+    duration: string;
+    logo: string;
+    logo_bg: string;
+    deadline: string;
+    matchScore?: number;
+}
+
+interface Question {
+    text: string;
+    difficulty: string;
+}
 
 export default function JobListing() {
+    const [jobs, setJobs] = useState<Job[]>([]);
+    const [loading, setLoading] = useState(true);
     const [prepJobTitle, setPrepJobTitle] = useState<string | null>(null);
+    const [prepSkills, setPrepSkills] = useState<string[]>([]);
+    const [questions, setQuestions] = useState<Question[]>([]);
+    const [questionsLoading, setQuestionsLoading] = useState(false);
 
-    const openPrep = (title: string) => setPrepJobTitle(title);
-    const closePrep = () => setPrepJobTitle(null);
+    useEffect(() => {
+        fetchJobs();
+    }, []);
+
+    const fetchJobs = async () => {
+        try {
+            const res = await fetch("/api/jobs");
+            if (res.ok) {
+                const data = await res.json();
+                setJobs(data);
+            }
+        } catch (err) {
+            console.error("Failed to load jobs:", err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const openPrep = async (title: string, skills: string[]) => {
+        setPrepJobTitle(title);
+        setPrepSkills(skills);
+        setQuestionsLoading(true);
+        setQuestions([]);
+
+        try {
+            const res = await fetch("/api/interview-prep", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ jobTitle: title, skills }),
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setQuestions(Array.isArray(data) ? data : []);
+            }
+        } catch (err) {
+            console.error("Failed to load questions:", err);
+        } finally {
+            setQuestionsLoading(false);
+        }
+    };
+
+    const closePrep = () => {
+        setPrepJobTitle(null);
+        setQuestions([]);
+    };
+
+    const getTimeRemaining = (deadline: string) => {
+        const now = new Date();
+        const dl = new Date(deadline);
+        const diff = dl.getTime() - now.getTime();
+        if (diff <= 0) return "Expired";
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        if (days > 0) return `${days}d ${hours}h left`;
+        return `${hours}h left`;
+    };
+
+    // Split jobs: first is "expiring soon" (closest deadline), rest are "all roles"
+    const sortedJobs = [...jobs].sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+    const expiringJob = sortedJobs.length > 0 ? sortedJobs[0] : null;
+    const otherJobs = sortedJobs.slice(1);
+
+    if (loading) {
+        return (
+            <div className={styles.container} style={{ justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
+                <div style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>
+                    <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>⏳</div>
+                    Loading jobs...
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className={styles.container}>
-            {/* Advanced Filter Sidebar */}
+            {/* Filter Sidebar */}
             <aside className={styles.filters}>
                 <GlassCard style={{ padding: '2rem', position: 'sticky', top: '2rem' }}>
                     <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '2rem' }}>Filters</h2>
@@ -58,232 +145,96 @@ export default function JobListing() {
                 </GlassCard>
             </aside>
 
-            {/* Main Job Listing */}
+            {/* Main Listing */}
             <main className={styles.mainContent}>
                 <h1 className={`${styles.pageTitle} text-gradient-gold`}>Explore Opportunities</h1>
 
-                <div className={styles.expiringSoon}>
-                    <div className={styles.sectionHeader}>
-                        <span className={styles.fireIcon}>🔥</span> Expiring Soon
-                    </div>
-                    <div className={styles.jobGrid}>
-
-                        <GlassCard className={`${styles.jobCard} ${styles.expiringCard}`} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("Frontend Intern at Netflix")}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                <div className={styles.jobHeader}>
-                                    <div className={styles.companyLogo}>N</div>
-                                    <div className={styles.jobInfo}>
-                                        <div className={styles.jobTitle}>Frontend Intern</div>
-                                        <div className={styles.companyName}>Netflix</div>
+                {/* Expiring Soon */}
+                {expiringJob && (
+                    <div className={styles.expiringSoon}>
+                        <div className={styles.sectionHeader}>
+                            <span className={styles.fireIcon}>🔥</span> Expiring Soon
+                        </div>
+                        <div className={styles.jobGrid}>
+                            <GlassCard
+                                className={`${styles.jobCard} ${styles.expiringCard}`}
+                                glow
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => openPrep(`${expiringJob.title} at ${expiringJob.company}`, expiringJob.skills)}
+                            >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <div className={styles.jobHeader}>
+                                        <div className={styles.companyLogo} style={{ background: expiringJob.logo_bg, color: '#fff' }}>{expiringJob.logo}</div>
+                                        <div className={styles.jobInfo}>
+                                            <div className={styles.jobTitle}>{expiringJob.title}</div>
+                                            <div className={styles.companyName}>{expiringJob.company}</div>
+                                        </div>
                                     </div>
+                                    <Badge variant="gold">{expiringJob.matchScore || 95}% Match</Badge>
                                 </div>
-                                <Badge variant="gold">95% Match</Badge>
-                            </div>
 
-                            <div className={styles.jobDetails}>
-                                <span className={styles.detailItem}>Remote</span>
-                                <span className={styles.detailItem}>$8,000/mo</span>
-                                <span className={styles.detailItem}>3 Months</span>
-                            </div>
+                                <div className={styles.jobDetails}>
+                                    <span className={styles.detailItem}>{expiringJob.location}</span>
+                                    <span className={styles.detailItem}>{expiringJob.salary}</span>
+                                    {expiringJob.duration && <span className={styles.detailItem}>{expiringJob.duration}</span>}
+                                </div>
 
-                            <div className={styles.timer}>
-                                ⏳ Closes in: 14h 23m 10s
-                            </div>
+                                <div className={styles.timer}>
+                                    ⏳ Closes in: {getTimeRemaining(expiringJob.deadline)}
+                                </div>
 
-                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                                <Badge>React</Badge>
-                                <Badge>TypeScript</Badge>
-                            </div>
+                                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
+                                    {expiringJob.skills.map((s: string) => <Badge key={s}>{s}</Badge>)}
+                                </div>
 
-                            <Link href="/jobs/1" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                                <GlassButton variant="primary" style={{ width: '100%' }}>Quick Apply</GlassButton>
-                            </Link>
-                        </GlassCard>
-
+                                <Link href={`/jobs/${expiringJob.id}`} style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
+                                    <GlassButton variant="primary" style={{ width: '100%' }}>Quick Apply</GlassButton>
+                                </Link>
+                            </GlassCard>
+                        </div>
                     </div>
-                </div>
+                )}
 
                 <div className={styles.sectionHeader}>All Open Roles</div>
                 <div className={styles.jobGrid}>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("Software Engineer at Google")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>G</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>Software Engineer</div>
-                                    <div className={styles.companyName}>Google</div>
+                    {otherJobs.map((job) => (
+                        <GlassCard
+                            key={job.id}
+                            className={styles.jobCard}
+                            glow
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => openPrep(`${job.title} at ${job.company}`, job.skills)}
+                        >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <div className={styles.jobHeader}>
+                                    <div className={styles.companyLogo} style={{ background: job.logo_bg, color: '#fff' }}>{job.logo}</div>
+                                    <div className={styles.jobInfo}>
+                                        <div className={styles.jobTitle}>{job.title}</div>
+                                        <div className={styles.companyName}>{job.company}</div>
+                                    </div>
                                 </div>
+                                <Badge variant="success">{job.matchScore || 85}% Match</Badge>
                             </div>
-                            <Badge variant="success">88% Match</Badge>
-                        </div>
 
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>Hybrid (NY)</span>
-                            <span className={styles.detailItem}>$140k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Go</Badge>
-                            <Badge>Python</Badge>
-                            <Badge>GCP</Badge>
-                        </div>
-
-                        <Link href="/jobs/2" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("Backend Developer at Stripe")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>S</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>Backend Developer</div>
-                                    <div className={styles.companyName}>Stripe</div>
-                                </div>
+                            <div className={styles.jobDetails}>
+                                <span className={styles.detailItem}>{job.location}</span>
+                                <span className={styles.detailItem}>{job.salary}</span>
+                                <span className={styles.detailItem}>{job.type === 'fulltime' ? 'Full-time' : job.type === 'internship' ? 'Internship' : job.type}</span>
                             </div>
-                            <Badge variant="success">92% Match</Badge>
-                        </div>
 
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>Remote</span>
-                            <span className={styles.detailItem}>$130k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Node.js</Badge>
-                            <Badge>PostgreSQL</Badge>
-                            <Badge>AWS</Badge>
-                        </div>
-
-                        <Link href="/jobs/3" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("UI/UX Designer at Figma")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>F</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>UI/UX Designer</div>
-                                    <div className={styles.companyName}>Figma</div>
-                                </div>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
+                                {job.skills.map((s: string) => <Badge key={s}>{s}</Badge>)}
                             </div>
-                            <Badge variant="success">85% Match</Badge>
-                        </div>
 
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>Hybrid (SF)</span>
-                            <span className={styles.detailItem}>$125k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Figma</Badge>
-                            <Badge>Prototyping</Badge>
-                            <Badge>User Research</Badge>
-                        </div>
-
-                        <Link href="/jobs/4" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("Data Scientist at OpenAI")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>O</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>Data Scientist</div>
-                                    <div className={styles.companyName}>OpenAI</div>
-                                </div>
-                            </div>
-                            <Badge variant="gold">98% Match</Badge>
-                        </div>
-
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>Remote</span>
-                            <span className={styles.detailItem}>$160k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Python</Badge>
-                            <Badge>PyTorch</Badge>
-                            <Badge>Machine Learning</Badge>
-                        </div>
-
-                        <Link href="/jobs/5" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("DevOps Engineer at Amazon")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>A</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>DevOps Engineer</div>
-                                    <div className={styles.companyName}>Amazon</div>
-                                </div>
-                            </div>
-                            <Badge variant="success">82% Match</Badge>
-                        </div>
-
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>On-site (Seattle)</span>
-                            <span className={styles.detailItem}>$135k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Kubernetes</Badge>
-                            <Badge>Terraform</Badge>
-                            <Badge>AWS</Badge>
-                        </div>
-
-                        <Link href="/jobs/6" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
-                    <GlassCard className={styles.jobCard} glow style={{ cursor: 'pointer' }} onClick={() => openPrep("Product Manager at Airbnb")}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <div className={styles.jobHeader}>
-                                <div className={styles.companyLogo}>AB</div>
-                                <div className={styles.jobInfo}>
-                                    <div className={styles.jobTitle}>Product Manager</div>
-                                    <div className={styles.companyName}>Airbnb</div>
-                                </div>
-                            </div>
-                            <Badge variant="success">89% Match</Badge>
-                        </div>
-
-                        <div className={styles.jobDetails}>
-                            <span className={styles.detailItem}>Hybrid (SF)</span>
-                            <span className={styles.detailItem}>$145k/yr</span>
-                            <span className={styles.detailItem}>Full-time</span>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', margin: '0.5rem 0' }}>
-                            <Badge>Agile</Badge>
-                            <Badge>Roadmapping</Badge>
-                            <Badge>Analytics</Badge>
-                        </div>
-
-                        <Link href="/jobs/7" style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
-                            <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
-                        </Link>
-                    </GlassCard>
-
+                            <Link href={`/jobs/${job.id}`} style={{ marginTop: 'auto' }} onClick={e => e.stopPropagation()}>
+                                <GlassButton variant="outline" style={{ width: '100%' }}>View Details</GlassButton>
+                            </Link>
+                        </GlassCard>
+                    ))}
                 </div>
             </main>
 
-            {/* Interview Prep Side Panel */}
+            {/* Interview Prep Panel */}
             {prepJobTitle && (
                 <>
                     <div className={styles.panelOverlay} onClick={closePrep}></div>
@@ -297,40 +248,51 @@ export default function JobListing() {
                         </div>
 
                         <div style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', lineHeight: 1.5 }}>
-                            We generated 5 potential interview questions based on the required skills. Practice answering them below.
+                            {questionsLoading
+                                ? "🤖 AI is generating interview questions tailored to this role..."
+                                : `We generated ${questions.length} potential interview questions based on the required skills. Practice answering them below.`
+                            }
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
-                            {MOCK_QUESTIONS.map((q, idx) => (
-                                <div key={idx} className={styles.questionCard}>
-                                    <div className={styles.questionHeader}>
-                                        <div className={styles.questionText}>Q{idx + 1}. {q.text}</div>
-                                        <div style={{ flexShrink: 0, fontSize: '0.75rem' }}>
-                                            <Badge
-                                                variant={q.difficulty === 'Easy' ? 'success' : q.difficulty === 'Medium' ? 'gold' : 'dark'}
-                                            >
-                                                {q.difficulty}
-                                            </Badge>
+                        {questionsLoading && (
+                            <div style={{ textAlign: 'center', padding: '3rem 0' }}>
+                                <div style={{ fontSize: '2rem', marginBottom: '1rem', animation: 'pulse 1.5s infinite' }}>🧠</div>
+                                <div style={{ color: 'var(--color-text-muted)' }}>Generating questions...</div>
+                            </div>
+                        )}
+
+                        {!questionsLoading && questions.length > 0 && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
+                                {questions.map((q, idx) => (
+                                    <div key={idx} className={styles.questionCard}>
+                                        <div className={styles.questionHeader}>
+                                            <div className={styles.questionText}>Q{idx + 1}. {q.text}</div>
+                                            <div style={{ flexShrink: 0, fontSize: '0.75rem' }}>
+                                                <Badge
+                                                    variant={q.difficulty === 'Easy' ? 'success' : q.difficulty === 'Medium' ? 'gold' : 'dark'}
+                                                >
+                                                    {q.difficulty}
+                                                </Badge>
+                                            </div>
                                         </div>
+                                        <textarea
+                                            className={styles.practiceInput}
+                                            placeholder="Draft your answer here..."
+                                        />
                                     </div>
-                                    <textarea
-                                        className={styles.practiceInput}
-                                        placeholder="Draft your answer here..."
-                                    />
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        )}
 
-                        <GlassButton
-                            variant="primary"
-                            style={{ alignSelf: 'center', marginTop: '1rem', padding: '1rem 3rem' }}
-                            onClick={() => {
-                                alert("Great practice! You're ready to ace the interview.");
-                                closePrep();
-                            }}
-                        >
-                            Complete Prep
-                        </GlassButton>
+                        {!questionsLoading && (
+                            <GlassButton
+                                variant="primary"
+                                style={{ alignSelf: 'center', marginTop: '1rem', padding: '1rem 3rem' }}
+                                onClick={closePrep}
+                            >
+                                Complete Prep
+                            </GlassButton>
+                        )}
                     </aside>
                 </>
             )}

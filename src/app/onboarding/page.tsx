@@ -216,7 +216,17 @@ export default function ResumeSkillExtractor() {
                         <div className={styles['continue-section']}>
                             <GlassButton
                                 variant="primary"
-                                onClick={() => router.push('/dashboard')}
+                                onClick={async () => {
+                                    // Save skills to profile
+                                    if (skills) {
+                                        await fetch('/api/profile', {
+                                            method: 'PUT',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ skills }),
+                                        });
+                                    }
+                                    router.push('/dashboard');
+                                }}
                             >
                                 CONTINUE TO DASHBOARD →
                             </GlassButton>
